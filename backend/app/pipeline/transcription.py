@@ -8,6 +8,7 @@ from pipecat.frames.frames import (
     STTMetadataFrame,
     UserStoppedSpeakingFrame,
     TTSSpeakFrame,
+    OutputTransportMessageFrame
 )
 
 from pipecat.processors.frame_processor import (
@@ -25,17 +26,34 @@ class TranscriptionBuffer(FrameProcessor):
         super().__init__()
         self.transcript_parts = []
         self.conversation_state = ConversationState()
+        self.response_in_progress = False
+
+
+    async def send_tool_event(self, event):
+        await self.push_frame(
+            OutputTransportMessageFrame(message=event),
+            FrameDirection.DOWNSTREAM
+        )
 
     async def get_gemini_response(self, transcript):
         start_time = time.perf_counter()
 
         print("\nWaiting for Gemini...")
 
+        loop = asyncio.get_running_loop()
+
+        def on_tool_event(event):
+            asyncio.run_coroutine_threadsafe(
+                self.send_tool_event(event),
+                loop,
+            )
+
         try:
             response = await asyncio.to_thread(
                 answer_customer_question,
                 transcript,
                 self.conversation_state,
+                on_tool_event,
             )
 
             print(f"\nAGENT: {response}\n")
@@ -61,6 +79,9 @@ class TranscriptionBuffer(FrameProcessor):
         except Exception as error:
             print(f"AGENT ERROR: {error}")
 
+        finally:
+            self.response_in_progress = False
+
     async def process_frame(self, frame, direction):
         await super().process_frame(frame, direction)
 
@@ -83,9 +104,30 @@ class TranscriptionBuffer(FrameProcessor):
             if transcript:
                 print(f"\nYOU: {transcript}")
 
-                self.create_task(
-                    self.get_gemini_response(transcript),
-                    name="gemini-response",
-                )
+                if self.response_in_progress:
+                    print(
+                        "Previous response is still processing. "
+                        "Ignoring this turn."
+                    )
+                else:
+                    self.response_in_progress = True
+
+                    self.create_task(
+                        self.get_gemini_response(transcript),
+                        name="gemini-response",
+                    )
 
         await self.push_frame(frame, direction)
+
+
+    async def send_tool_event(self, event):
+        await self.push_frame(
+            OutputTransportMessageFrame(
+                message={
+                    "label": "rtvi-ai",
+                    "type": "server-message",
+                    "data": event,
+                }
+            ),
+            FrameDirection.DOWNSTREAM,
+        )

@@ -1,6 +1,7 @@
 from google.genai import types
 from datetime import date
 
+
 from backend.app.rag.embeddings import client
 from backend.app.rag.retriever import retrieve_relevant_chunks
 
@@ -19,7 +20,7 @@ available_functions = {
 }
 
 
-def answer_customer_question(question, conversation_state=None):
+def answer_customer_question(question, conversation_state=None, on_tool_event=None):
 
     if conversation_state is None:
         conversation_state = ConversationState()
@@ -111,9 +112,12 @@ CRUIS POLICY INFORMATION:
 
     try:
         response = chat.send_message(question)
-    except Exception:
+    except Exception as error:
+        print("GEMINI ERROR:", type(error).__name__, str(error))
         return "I'm sorry, I'm having trouble processing your request right now. Please try again or contact CRUIS support."
 
+
+    
     while response.function_calls:
         function_responses = []
 
@@ -141,6 +145,15 @@ CRUIS POLICY INFORMATION:
                 confirmed = conversation_state.confirm_booking()
 
                 if confirmed:
+                    if on_tool_event:
+                        on_tool_event({
+                            "type": "tool_execution",
+                            "tool": "confirm_booking",
+                            "title": "Confirming booking",
+                            "detail": "Customer confirmed the reservation",
+                            "success": True,
+                        })
+
                     try:
                         booking_details = conversation_state.booking_details.copy()
                         booking_details["car_id"] = int(booking_details["car_id"])
@@ -155,9 +168,28 @@ CRUIS POLICY INFORMATION:
 
                         print("BOOKING SAVED:", result)
 
+                        if on_tool_event:
+                            on_tool_event({
+                                "type": "tool_execution",
+                                "tool": "booking_tool",
+                                "title": "Booking created successfully",
+                                "detail": "Reservation saved successfully",
+                                "success": True,
+                            })
+
                     except Exception as error:
                         print(f"BOOKING FAILED: {type(error).__name__}: {error}")
                         result = {"success": False, "error": str(error)}
+
+                        if on_tool_event:
+                            on_tool_event({
+                                "type": "tool_execution",
+                                "tool": "booking_tool",
+                                "title": "Booking creation failed",
+                                "detail": "The reservation could not be saved",
+                                "success": False,
+                            })
+
                 else:
                     result = {
                         "success": False,
@@ -174,11 +206,62 @@ CRUIS POLICY INFORMATION:
             elif function_to_call is not None:
                 try:
                     result = function_to_call(**function_args)
+
+                    if function_name == "pricing_tool":
+                        conversation_state.booking_details["total_price"] = result
+
+                    if isinstance(result, list):
+                        result = {
+                            "success": True,
+                            "data": result
+                        }
+
                 except Exception as error:
                     result = {
                         "success": False,
                         "error": str(error)
                     }
+
+            if on_tool_event and (
+                function_to_call is not None
+                or function_name == "save_booking_details"
+            ):
+                on_tool_event({
+                    "type": "tool_execution",
+                    "tool": function_name,
+                    "success": (
+                        result.get("success") is not False
+                        if isinstance(result, dict)
+                        else True
+                    ),
+                })
+
+
+            if function_name == "save_booking_details" and result.get("success"):
+                details = conversation_state.booking_details
+
+                if on_tool_event:
+                    on_tool_event({
+                        "type": "booking_update",
+                        "booking": {
+                            "customerName": details.get("full_name"),
+                            "carCategory": details.get("model") or details.get("category"),
+                            "pickupDate": details.get("start_date"),
+                            "returnDate": details.get("end_date"),
+                            "rentalDuration": (
+                                f"{(
+                                    days := (
+                                        date.fromisoformat(details['end_date'])
+                                        - date.fromisoformat(details['start_date'])
+                                    ).days
+                                )} {'day' if days == 1 else 'days'}"
+                                if details.get("start_date") and details.get("end_date")
+                                else None
+                            ),
+                            "estimatedPrice": details.get("total_price"),
+                            "status": "pending",
+                        },
+                    })
 
 
             function_responses.append(

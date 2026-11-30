@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Rental AI Voice Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Sidebar (shared by both pages) -->
+    <aside class="app-sidebar" id="appSidebar">
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="#workspace" class="nav-item active" data-page="workspace" title="Workspace" aria-label="Workspace">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+        </a>
+        <a href="#analytics" class="nav-item" data-page="analytics" title="Analytics" aria-label="Analytics">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </a>
+      </nav>
+
+
+      <div class="sidebar-bottom-brand" title="Rental AI — Fleet Voice Desk">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 11.2 2 11.6 2 12v4c0 .6.4 1 1 1h2"></path>
+            <circle cx="7" cy="17" r="2"></circle>
+            <path d="M9 17h6"></path>
+            <circle cx="17" cy="17" r="2"></circle>
+          </svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= PAGE 1: WORKSPACE ================= -->
+    <!-- Main Content Area -->
+    <div class="app-main-area" id="page-workspace">
+      <!-- Dashboard Grid -->
+      <main class="dashboard-body">
+        <!-- Page Subheader matching Analytics -->
+        <div class="analytics-header-row">
+          <div class="analytics-title-group">
+            <h2 class="analytics-page-title">Workspace</h2>
+          </div>
+        </div>
+
+        <!-- Top Metrics Row (Matching Analytics KPI Cards) -->
+        <section class="metrics-summary-bar">
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Response Latency</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="statResponseLatency">0<span class="metric-unit">ms</span></span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Call Duration</span>
+              <span class="kpi-delta-pill" id="statCallStatusPill">Ready</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="statCallDuration">00:00</span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Conversation Turns</span>
+              <span class="kpi-delta-pill">Dialogue</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="statConversationTurns">0</span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Tool Executions</span>
+              <span class="kpi-delta-pill accent">API Tools</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="statToolExecutions">0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Conversation Area -->
+        <section class="conversation-pane">
+          <!-- Voice Stage Card: Pre-Call (Start Call + Prompt Pills) & Active Call -->
+          <div class="voice-stage-card state-ready">
+            <!-- Pre-Call View (Shown before Start Call is pressed) -->
+            <div class="voice-precall-view" id="voicePreCallView">
+              <div class="precall-intro">
+                <p class="precall-subtitle">Ask the agent about vehicle availability, rental pricing, or policies.</p>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-start-hero" id="btnStartCall">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                <span>Start Call</span>
+              </button>
+
+              <div class="precall-prompts-wrap">
+                <span class="precall-prompt-pill">“Do you have an economy car this weekend?”</span>
+                <span class="precall-prompt-pill">“How much for three days?”</span>
+                <span class="precall-prompt-pill">“What is your cancellation policy?”</span>
+              </div>
+            </div>
+
+            <!-- Active Call View (Shown once Start Call is pressed) -->
+            <div class="voice-active-view" id="voiceActiveCallView" hidden>
+              <!-- Stage Top Row (No phone number under name) -->
+              <div class="stage-banner-header">
+                <div class="caller-profile">
+                  <div class="caller-avatar" id="callerAvatar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                  </div>
+                  <div class="caller-details">
+                    <div class="caller-name-row">
+                      <span class="caller-name" id="callerNameDisplay"></span>
+                      <span class="call-line-tag"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="stage-top-right">
+                  <span class="badge-status status-ready" id="callStatusBadge">
+                    <span class="pulse-indicator"></span>
+                    <span id="callStatusText">Ready</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Central Luminous Waveform Spectrum -->
+              <div class="waveform-stage-container">
+                <div class="sound-frequency-wave" id="audioWaveform">
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                  <span class="freq-bar"></span><span class="freq-bar"></span><span class="freq-bar"></span>
+                </div>
+              </div>
+
+              <!-- Stage Meta Row -->
+              <div class="stage-meta-row">
+                <div class="agent-mode-badge" id="agentModeBadge">
+                  <span class="agent-mode-dot"></span>
+                  <span id="agentModeText">Standby</span>
+                </div>
+
+                <div class="voice-telemetry" id="voiceStageNotice">
+                  Establishing connection...
+                </div>
+
+                <div class="call-clock" id="bannerCallClock">00:00</div>
+              </div>
+
+              <!-- Action Toolbar (Mute, Hold, End Call) -->
+              <div class="stage-action-toolbar">
+                <div class="toolbar-left-actions">
+                  <button type="button" class="btn-tool" id="btnToggleMute" title="Mute Microphone">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                      <line x1="12" y1="19" x2="12" y2="22"></line>
+                    </svg>
+                    <span>Mute</span>
+                  </button>
+
+                  <button type="button" class="btn-tool" id="btnToggleHold" title="Hold Session">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                      <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                    </svg>
+                    <span>Hold</span>
+                  </button>
+
+                  
+                </div>
+
+                <div class="toolbar-primary-actions">
+                  <button type="button" class="btn btn-danger" id="btnEndCall" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+                      <line x1="2" y1="2" x2="22" y2="22"></line>
+                    </svg>
+                    <span>End Call</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Row-Based Live Transcript Section -->
+          <div class="transcript-card">
+            <div class="section-card-header">
+              <div class="section-title-wrap">
+                <h2 class="section-title">Live Transcript</h2>
+              </div>
+              <div class="transcript-tools">
+                <span class="live-recording-tag" id="liveAudioPill" style="display: none;">
+                  <span class="live-blink"></span> Audio Stream Active
+                </span>
+                <button type="button" class="btn-icon" id="btnClearTranscript" title="Clear transcript" style="display: none;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 6h18"></path>
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="transcript-scroll-area" id="transcriptList" role="log" aria-live="polite">
+              <!-- Empty state before call starts -->
+              <div class="transcript-empty-state" id="transcriptEmptyState">
+                <div class="empty-icon-circle">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </div>
+                <div class="empty-state-title">No conversation active</div>
+                <div class="empty-state-text">Spoken dialogue between the customer and AI concierge will stream here in real time.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Sidebar Panel: Booking Details & Live Activity -->
+        <aside class="sidebar-panel">
+          <!-- Booking Details Card -->
+          <div class="panel-card booking-details-card">
+            <div class="section-card-header">
+              <div class="section-title-wrap">
+                <h2 class="section-title">Booking Details</h2>
+              </div>
+              <div class="booking-status-badge" id="bookingStatusBadge">
+                <span id="bookingStatusLabel">Pending</span>
+              </div>
+            </div>
+
+            <div class="booking-summary-grid">
+              <!-- Customer Name -->
+              <div class="booking-item">
+                <div class="booking-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  Customer Name
+                </div>
+                <div class="booking-value empty" id="valCustomerName">
+                  <span class="placeholder-text">—</span>
+                </div>
+              </div>
+
+              <!-- Car Category -->
+              <div class="booking-item">
+                <div class="booking-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 11.2 2 11.6 2 12v4c0 .6.4 1 1 1h2"></path>
+                    <circle cx="7" cy="17" r="2"></circle>
+                    <circle cx="17" cy="17" r="2"></circle>
+                  </svg>
+                  Vehicle / Category
+                </div>
+                <div class="booking-value empty" id="valCarCategory">
+                  <span class="placeholder-text">—</span>
+                </div>
+              </div>
+
+              <!-- Pickup Date -->
+              <div class="booking-item">
+                <div class="booking-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  Pickup Date
+                </div>
+                <div class="booking-value empty" id="valPickupDate">
+                  <span class="placeholder-text">—</span>
+                </div>
+              </div>
+
+              <!-- Return Date -->
+              <div class="booking-item">
+                <div class="booking-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  Return Date
+                </div>
+                <div class="booking-value empty" id="valReturnDate">
+                  <span class="placeholder-text">—</span>
+                </div>
+              </div>
+
+              <!-- Duration -->
+              <div class="booking-item">
+                <div class="booking-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Duration
+                </div>
+                <div class="booking-value empty" id="valRentalDuration">
+                  <span class="placeholder-text">—</span>
+                </div>
+              </div>
+
+              <!-- Estimated Price -->
+              <div class="booking-item highlight-price">
+                <div class="booking-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                  </svg>
+                  Estimated Price
+                </div>
+                <div class="booking-value empty price-value" id="valEstimatedPrice">
+                  <span class="placeholder-text">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Activity Feed Card -->
+          <div class="panel-card activity-feed-card">
+            <div class="section-card-header">
+              <div class="section-title-wrap">
+                <h2 class="section-title">Live Activity</h2>
+              </div>
+              <div class="feed-pulse-indicator" id="feedPulseIndicator" title="Feed standby">
+                <span class="pulse-dot"></span>
+              </div>
+            </div>
+
+            <div class="activity-feed-scroll" id="activityFeedList">
+              <!-- Empty state for activity -->
+              <div class="activity-empty-state" id="activityEmptyState">
+                <div class="empty-icon-circle small">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                </div>
+                <div class="empty-state-title">No events recorded</div>
+                <div class="empty-state-text">Agent action log and tool execution timestamps will stream here.</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- ================= PAGE 2: ANALYTICS ================= -->
+    <!-- Main Content Area: Full-Screen White -->
+    <div class="app-main-area" id="page-analytics" hidden>
+      <!-- Full-Width Analytics Dashboard -->
+      <main class="analytics-main">
+        <!-- Page Subheader & Timeframe Selector -->
+        <div class="analytics-header-row">
+          <div class="analytics-title-group">
+            <h2 class="analytics-page-title">Analytics</h2>
+          </div>
+
+          <div class="analytics-filter-wrap">
+            <select id="timeframeSelect" class="analytics-range-select" aria-label="Select date range">
+              <option value="7d" selected>Last 7 days</option>
+              <option value="today">Today</option>
+              <option value="30d">Last 30 days</option>
+              <option value="quarter">Quarter</option>
+            </select>
+            <svg class="analytics-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Top 4 KPI Cards -->
+        <section class="analytics-kpi-grid">
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Total Calls</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="valTotalCalls">128</span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Completed Tasks</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="valCompletedTasks">96</span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Avg. Response Time</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="valAvgResponse">1.4s</span>
+            </div>
+          </div>
+
+          <div class="analytics-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Task Success Rate</span>
+            </div>
+            <div class="kpi-bottom-row">
+              <span class="kpi-number" id="valSuccessRate">87%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Middle Grid: Performance Trends & Conversation Outcomes -->
+        <section class="analytics-mid-grid">
+          <!-- Performance Trends: Calls over time (7x16 Hourly Heatmap) -->
+          <div class="analytics-card">
+            <div class="analytics-card-header">
+              <div>
+                <h3 class="analytics-card-title">Performance trends</h3>
+                <p class="analytics-card-sub" id="trendSubtitle">Calls over time · busiest Thu 9–10 AM (8 calls)</p>
+              </div>
+              <div class="heatmap-legend" aria-label="Call volume legend">
+                <span>Fewer</span>
+                <span class="heatmap-legend-swatch lvl-0"></span>
+                <span class="heatmap-legend-swatch lvl-1"></span>
+                <span class="heatmap-legend-swatch lvl-2"></span>
+                <span class="heatmap-legend-swatch lvl-3"></span>
+                <span class="heatmap-legend-swatch lvl-4"></span>
+                <span>More</span>
+              </div>
+            </div>
+
+            <div class="heatmap-grid-wrap" id="callsHeatmapGrid">
+              <!-- Populated by script -->
+            </div>
+
+            <div class="heatmap-time-axis">
+              <span></span>
+              <div class="heatmap-time-labels">
+                <span>6a</span><span></span><span></span><span>9a</span>
+                <span></span><span></span><span>12p</span><span></span>
+                <span></span><span>3p</span><span></span><span></span>
+                <span>6p</span><span></span><span></span><span>9p</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Conversation Outcomes -->
+          <div class="analytics-card">
+            <div class="analytics-card-header">
+              <div>
+                <h3 class="analytics-card-title">Conversation Outcomes</h3>
+              </div>
+            </div>
+
+            <div class="outcomes-list" id="outcomesList">
+              <div class="outcome-row">
+                <div class="outcome-label-row">
+                  <span class="outcome-name">Bookings created</span>
+                  <div class="outcome-metrics">
+                    <span class="outcome-count" id="outBookingsCount">32</span>
+                    <span class="outcome-pct" id="outBookingsPct">29%</span>
+                  </div>
+                </div>
+                <div class="outcome-bar-track">
+                  <div class="outcome-bar-fill primary" id="outBookingsBar" style="width: 78%;"></div>
+                </div>
+              </div>
+
+              <div class="outcome-row">
+                <div class="outcome-label-row">
+                  <span class="outcome-name">Availability checks</span>
+                  <div class="outcome-metrics">
+                    <span class="outcome-count" id="outAvailCount">41</span>
+                    <span class="outcome-pct" id="outAvailPct">37%</span>
+                  </div>
+                </div>
+                <div class="outcome-bar-track">
+                  <div class="outcome-bar-fill" id="outAvailBar" style="width: 100%;"></div>
+                </div>
+              </div>
+
+              <div class="outcome-row">
+                <div class="outcome-label-row">
+                  <span class="outcome-name">Policy questions</span>
+                  <div class="outcome-metrics">
+                    <span class="outcome-count" id="outPolicyCount">23</span>
+                    <span class="outcome-pct" id="outPolicyPct">21%</span>
+                  </div>
+                </div>
+                <div class="outcome-bar-track">
+                  <div class="outcome-bar-fill" id="outPolicyBar" style="width: 56%;"></div>
+                </div>
+              </div>
+
+              <div class="outcome-row">
+                <div class="outcome-label-row">
+                  <span class="outcome-name">Incomplete tasks</span>
+                  <div class="outcome-metrics">
+                    <span class="outcome-count" id="outIncompleteCount">14</span>
+                    <span class="outcome-pct" id="outIncompletePct">13%</span>
+                  </div>
+                </div>
+                <div class="outcome-bar-track">
+                  <div class="outcome-bar-fill muted" id="outIncompleteBar" style="width: 34%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="outcomes-summary-note">
+              <strong>96 of 110</strong> structured inquiries completed without human dispatcher handoff.
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Section: Tool Performance -->
+        <section class="tool-perf-card">
+          <div class="analytics-card-header">
+            <div>
+              <h3 class="analytics-card-title">Tool performance</h3>
+            </div>
+          </div>
+
+          <div class="tool-metrics-strip">
+            <div class="tool-stat-box">
+              <span class="tool-stat-label">Tool calls</span>
+              <span class="tool-stat-val" id="toolCallsVal">214</span>
+            </div>
+            <div class="tool-stat-box">
+              <span class="tool-stat-label">Tool success rate</span>
+              <span class="tool-stat-val accent" id="toolSuccessRateVal">96.7%</span>
+            </div>
+            <div class="tool-stat-box">
+              <span class="tool-stat-label">Failed tool calls</span>
+              <span class="tool-stat-val" id="toolFailedVal">7</span>
+            </div>
+            <div class="tool-stat-box">
+              <span class="tool-stat-label">Average execution time</span>
+              <span class="tool-stat-val" id="toolAvgExecVal">240ms</span>
+            </div>
+          </div>
+
+          <table class="tool-breakdown-table">
+            <thead>
+              <tr>
+                <th>Function Name</th>
+                <th>Tool Calls</th>
+                <th>Success Rate</th>
+                <th>Failed Calls</th>
+                <th>Avg. Execution Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tool-name-mono">check_vehicle_availability</span></td>
+                <td class="tool-num-cell">84</td>
+                <td>
+                  <div class="tool-rate-bar-wrap">
+                    <div class="tool-rate-track"><div class="tool-rate-fill" style="width: 98%;"></div></div>
+                    <span class="tool-num-cell">97.6%</span>
+                  </div>
+                </td>
+                <td class="tool-num-cell">2</td>
+                <td class="tool-num-cell">215ms</td>
+              </tr>
+              <tr>
+                <td><span class="tool-name-mono">calculate_rental_price</span></td>
+                <td class="tool-num-cell">58</td>
+                <td>
+                  <div class="tool-rate-bar-wrap">
+                    <div class="tool-rate-track"><div class="tool-rate-fill" style="width: 98%;"></div></div>
+                    <span class="tool-num-cell">98.3%</span>
+                  </div>
+                </td>
+                <td class="tool-num-cell">1</td>
+                <td class="tool-num-cell">180ms</td>
+              </tr>
+              <tr>
+                <td><span class="tool-name-mono">create_booking</span></td>
+                <td class="tool-num-cell">36</td>
+                <td>
+                  <div class="tool-rate-bar-wrap">
+                    <div class="tool-rate-track"><div class="tool-rate-fill" style="width: 92%;"></div></div>
+                    <span class="tool-num-cell">91.7%</span>
+                  </div>
+                </td>
+                <td class="tool-num-cell">3</td>
+                <td class="tool-num-cell">340ms</td>
+              </tr>
+              <tr>
+                <td><span class="tool-name-mono">get_rental_policies</span></td>
+                <td class="tool-num-cell">36</td>
+                <td>
+                  <div class="tool-rate-bar-wrap">
+                    <div class="tool-rate-track"><div class="tool-rate-fill" style="width: 97%;"></div></div>
+                    <span class="tool-num-cell">97.2%</span>
+                  </div>
+                </td>
+                <td class="tool-num-cell">1</td>
+                <td class="tool-num-cell">165ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</html>

@@ -138,7 +138,10 @@ save_booking_details_definition = types.FunctionDeclaration(
             },
             "start_date": {"type": "STRING"},
             "end_date": {"type": "STRING"},
-            "quantity": {"type": "INTEGER"}
+            "quantity": {"type": "INTEGER"},
+            
+            "model": {"type": "STRING"},
+            "category": {"type": "STRING"}
         }
     }
 )

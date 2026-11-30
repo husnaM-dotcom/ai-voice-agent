@@ -10,6 +10,8 @@ class ConversationState:
             "start_date": None,
             "end_date": None,
             "quantity": 1,
+            "total_price": None,
+            
         }
 
         self.booking_confirmed = False
@@ -51,6 +53,8 @@ class ConversationState:
         start_date=None,
         end_date=None,
         quantity=None,
+        model=None,
+        category=None,
     ):
         details = {
             key: value
@@ -63,6 +67,8 @@ class ConversationState:
                 "start_date": start_date,
                 "end_date": end_date,
                 "quantity": quantity,
+                "model": model,
+                "category": category,
             }.items()
             if value is not None
         }
