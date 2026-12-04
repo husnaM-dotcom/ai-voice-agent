@@ -254,6 +254,33 @@
     dom.transcriptList.scrollTop = dom.transcriptList.scrollHeight; // keep newest line visible
   }
 
+
+  
+
+  function appendAgentTranscriptChunk(chunk) {
+    if (!chunk) return;
+
+    const lastMessage = state.transcriptItems.at(-1);
+
+    if (!lastMessage || lastMessage.sender !== 'agent') {
+      addTranscriptMessage({
+        sender: 'agent',
+        text: chunk
+      });
+      return;
+    }
+
+    lastMessage.text += chunk;
+    lastMessage.receivedAt = Date.now();
+
+    const bubble = dom.transcriptList.lastElementChild
+      ?.querySelector('.entry-bubble');
+
+    if (bubble) {
+      bubble.textContent = lastMessage.text;
+    }
+  }
+
   function clearTranscript() {
     state.transcriptItems = [];
     dom.transcriptList.innerHTML = `
@@ -457,6 +484,7 @@
     resetBookingDetails,
     clearTranscript,
     clearActivityFeed,
+    appendAgentTranscriptChunk,
     getState: () => ({ ...state })
   };
 

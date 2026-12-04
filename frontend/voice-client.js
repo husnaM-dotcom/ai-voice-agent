@@ -72,10 +72,7 @@ const client = new PipecatClient({
 
         responseStartTime = null;
       }
-      window.CarRentalAgent.addTranscriptMessage({
-        sender: "agent",
-        text: data.text
-      });
+      
     }
   },
 
@@ -95,6 +92,22 @@ const client = new PipecatClient({
         status: data.success ? "success" : "error"
       });
     }
+
+    if (data?.type === "transcript_chunk") {
+      if (responseStartTime !== null) {
+        const latency = Math.round(performance.now() - responseStartTime);
+        window.CarRentalAgent.updateResponseLatency(latency);
+        responseStartTime = null;
+      }
+      window.CarRentalAgent.appendAgentTranscriptChunk(data.text);
+    }
+
+
+    
+
+    
+
+  
   },
 
   onBotStartedSpeaking: () => {
