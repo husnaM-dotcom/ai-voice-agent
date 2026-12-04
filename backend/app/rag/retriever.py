@@ -1,9 +1,16 @@
-
 from backend.app.rag.vector_store import collection
 from backend.app.rag.embeddings import client
 
+try:
+    _ALL_POLICY_DOCS = collection.get().get("documents") or []
+except Exception:
+    _ALL_POLICY_DOCS = []
+
 
 def retrieve_relevant_chunks(question, top_k=3):
+    if _ALL_POLICY_DOCS:
+        return _ALL_POLICY_DOCS
+
     result = client.models.embed_content(
         model="gemini-embedding-001",
         contents=question,
@@ -22,13 +29,8 @@ def retrieve_relevant_chunks(question, top_k=3):
     documents = search_results["documents"][0]
     distances = search_results["distances"][0]
 
-    relevant_chunks = []
-
-    for document, distance in zip(documents, distances):
-        
-
-        if distance <= 0.65:
-            relevant_chunks.append(document)
-
-    return relevant_chunks
-
+    return [
+        document
+        for document, distance in zip(documents, distances)
+        if distance <= 0.65
+    ]
