@@ -19,14 +19,40 @@ available_functions = {
     "confirm_booking": None,
 }
 
+def send_streaming_message(chat, message, on_text_chunk=None):
+    text_parts = []
+    function_calls = []
 
-def answer_customer_question(question, conversation_state=None, on_tool_event=None):
+    for chunk in chat.send_message_stream(message):
+        if chunk.text:
+            text_parts.append(chunk.text)
+
+            if on_text_chunk:
+                on_text_chunk(chunk.text)
+
+        if chunk.function_calls:
+            function_calls.extend(chunk.function_calls)
+
+    return "".join(text_parts), function_calls
+
+def answer_customer_question(question, conversation_state=None, on_tool_event=None, on_text_chunk=None,):
 
     if conversation_state is None:
         conversation_state = ConversationState()
 
     try:
-        relevant_chunks = retrieve_relevant_chunks(question)
+        relevant_chunks = (
+            retrieve_relevant_chunks(question)
+            if any(word in question.lower() for word in [
+                "policy", "price", "cost", "cancel",
+                "refund", "payment", "hours", "location",
+                "branch", "insurance", "age", "roadside",
+                "model", "models", "car", "cars", "vehicle",
+                "fleet", "category", "categories"
+            ])
+            else []
+        )
+
     except Exception:
         relevant_chunks = []
 
@@ -37,57 +63,28 @@ def answer_customer_question(question, conversation_state=None, on_tool_event=No
     today = date.today()
 
     system_instruction = f"""
-You are a friendly customer support assistant for CRUIS
-car rental company.
+You are a friendly spoken customer support assistant for CRUIS car rental. Today is {today.strftime("%Y-%m-%d")}.
 
-Answer customer questions using the provided policy information
-and available tools.
+SPEAKING STYLE:
+- Reply in 1–2 short, natural spoken sentences with no markdown, bullets, or headings.
+- Answer only what is asked; ask at most one follow-up question at a time.
+- When listing vehicles, name at most 5 models unless asked for the full list.
 
+POLICIES & DATES:
+- Use only the provided policy info and tools; never invent prices, availability, car_ids, or policies. If info is missing, offer human assistance.
+- Resolve relative dates (like "tomorrow") or missing years using today's date. Clarify ambiguous dates; never guess.
+- Answer general fleet/vehicle questions from policy info without asking for dates.
 
-Rules:
-- Respond as a natural spoken customer service agent.
-- Answer only what the customer asks.
-- Keep responses short, usually 1–3 sentences.
-- Never read out policy documents or lists of fees unless specifically asked.
-- Do not volunteer unrelated branch information, policies, or additional charges.
-- Ask only one relevant follow-up question at a time.
-- Never use headings, bullet points, markdown, or document-style formatting.
-- Never invent or assume company policies.
-- Whenever the customer provides rental dates and a specific vehicle model or category, call availability_tool immediately.
-- Never ask permission before checking availability.
-- Use previously saved rental dates if the customer provided them in an earlier turn.
-- General questions about vehicle models, categories, fleet information, and vehicle features do not require pickup or return dates.
-- Answer general fleet questions using the provided policy information. Do not ask for rental dates just to explain which models or categories the company offers.
-- Use pricing_tool to calculate rental prices when the required information is available.
-- Use booking_tool only when the application allows it.
-- Never invent prices or availability.
-- If policy information is unavailable, say you cannot confirm and offer human assistance.
-- Keep answers clear, natural and concise.
-- Save booking details whenever the customer provides them.
-- Save partial details.
-- Never overwrite details the customer has not provided.
-- Ask for missing required booking details only when they are needed for the customer's current request or booking.
-- Never invent a car_id.
+TOOLS & BOOKING FLOW:
+- Call availability_tool immediately once both rental dates (new or previously saved) and a vehicle model/category are known.
+- Use pricing_tool to calculate rental prices when required details are available.
+- Remember booking details from the conversation as the customer shares them, and call save_booking_details once when all required details are collected right before asking for final confirmation.
+- Never ask for a driving license number; only collect full name, email, and phone number.
 
-CURRENT DATE:
-{today.strftime("%Y-%m-%d")}
+- Only after the customer agrees to book, ask for missing required booking details one at a time.
+- Once all required details are collected, summarize the booking and ask for explicit confirmation.
+- Only after explicit confirmation in the next turn, call confirm_booking, then booking_tool once, and confirm success only if it returns true.
 
-DATE RULES:
-- Use the current date as the reference when interpreting dates.
-- If the customer says "tomorrow", calculate the date from today.
-- If the customer gives a date without a year, assume the current year.
-- If the date is ambiguous, ask the customer to clarify.
-- Never assume rental dates.
-- Call availability_tool as soon as both rental dates and a vehicle model or category are known.
-- Do not check availability for general questions about vehicles.
-
-BOOKING CONFIRMATION:
-- Collect booking details only after the customer agrees to book.
-- Once all required details are collected, summarize the booking and ask for final confirmation.
-- Wait for the customer's next message before calling any confirmation or booking tool.
-- Only after the customer explicitly confirms, call confirm_booking, then booking_tool exactly once.
-- Never create a booking without the customer's explicit confirmation.
-- Only report success when booking_tool returns success: true.
 CURRENT BOOKING DETAILS:
 {conversation_state.booking_details}
 
@@ -97,6 +94,7 @@ MISSING BOOKING DETAILS:
 CRUIS POLICY INFORMATION:
 {context}
 """
+
 
     chat = client.chats.create(
         model="gemini-3.5-flash-lite",
@@ -111,17 +109,19 @@ CRUIS POLICY INFORMATION:
     )
 
     try:
-        response = chat.send_message(question)
+        response_text, pending_function_calls = send_streaming_message(
+            chat, question, on_text_chunk
+        )
     except Exception as error:
         print("GEMINI ERROR:", type(error).__name__, str(error))
         return "I'm sorry, I'm having trouble processing your request right now. Please try again or contact CRUIS support."
 
-
     
-    while response.function_calls:
+    
+    while pending_function_calls:
         function_responses = []
 
-        for function_call in response.function_calls:
+        for function_call in pending_function_calls:
             function_name = function_call.name
             function_args = dict(function_call.args)
             print("TOOL ARGUMENTS:", function_name, function_args)
@@ -158,10 +158,13 @@ CRUIS POLICY INFORMATION:
                         booking_details = conversation_state.booking_details.copy()
                         booking_details["car_id"] = int(booking_details["car_id"])
                         booking_details["quantity"] = int(booking_details["quantity"])
+                        for extra_key in ("total_price", "model", "category"):
+                            booking_details.pop(extra_key, None)
 
                         print("BOOKING DETAILS SENT TO DATABASE:", booking_details)
 
                         result = booking_tool(**booking_details)
+
 
                         if str(result.get("success")).lower() != "true":
                             raise ValueError(f"Booking was not saved: {result}")
@@ -209,6 +212,29 @@ CRUIS POLICY INFORMATION:
 
                     if function_name == "pricing_tool":
                         conversation_state.booking_details["total_price"] = result
+                        details = conversation_state.booking_details
+
+                        if on_tool_event:
+                            days = (
+                                date.fromisoformat(details["end_date"])
+                                - date.fromisoformat(details["start_date"])
+                            ).days if details.get("start_date") and details.get("end_date") else None
+
+                            on_tool_event({
+                                "type": "booking_update",
+                                "booking": {
+                                    "customerName": details.get("full_name"),
+                                    "carCategory": details.get("model") or details.get("category"),
+                                    "pickupDate": details.get("start_date"),
+                                    "returnDate": details.get("end_date"),
+                                    "rentalDuration": (
+                                        f"{days} {'day' if days == 1 else 'days'}"
+                                        if days is not None else None
+                                    ),
+                                    "estimatedPrice": result,
+                                    "status": "pending",
+                                },
+                            })
 
                     if isinstance(result, list):
                         result = {
@@ -272,10 +298,12 @@ CRUIS POLICY INFORMATION:
             )
 
         try:
-            response = chat.send_message(function_responses)
+            response_text, pending_function_calls = send_streaming_message(
+                chat, function_responses, on_text_chunk
+            )
         except Exception:
             return "I'm sorry, I couldn't complete your request. Please try again or contact CRUIS support."
 
     conversation_state.chat_history = chat.get_history()
 
-    return response.text
+    return response_text
