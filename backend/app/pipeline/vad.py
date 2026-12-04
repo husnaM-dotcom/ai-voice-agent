@@ -7,7 +7,7 @@ from pipecat.processors.audio.vad_processor import VADProcessor
 def create_vad_processor():
     vad = SileroVADAnalyzer(
         params=VADParams(
-            stop_secs=0.6,
+            stop_secs=0.3,
         )
     )
 

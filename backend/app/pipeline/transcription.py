@@ -48,12 +48,22 @@ class TranscriptionBuffer(FrameProcessor):
                 loop,
             )
 
+        def on_text_chunk(chunk):
+            asyncio.run_coroutine_threadsafe(
+                self.send_tool_event({
+                    "type": "transcript_chunk",
+                    "text": chunk,
+                }),
+                loop,
+            )
+
         try:
             response = await asyncio.to_thread(
                 answer_customer_question,
                 transcript,
                 self.conversation_state,
                 on_tool_event,
+                on_text_chunk,
             )
 
             print(f"\nAGENT: {response}\n")

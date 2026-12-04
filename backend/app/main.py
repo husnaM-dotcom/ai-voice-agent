@@ -8,4 +8,4 @@ app.include_router(voice.router)
 
 @app.get("/")
 def home():
-    return {"message": "Drive1 Car Rentals API is running"}
+    return {"message": "Car Rentals API is running"}

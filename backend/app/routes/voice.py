@@ -56,7 +56,7 @@ async def voice_websocket(websocket: WebSocket):
             user_turn_strategies=UserTurnStrategies(
                 stop=[
                     SpeechTimeoutUserTurnStopStrategy(
-                        user_speech_timeout=3.5,
+                        user_speech_timeout=0.25,
                         wait_for_transcript=True,
                     )
                 ]
